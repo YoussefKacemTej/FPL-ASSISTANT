@@ -105,6 +105,7 @@ def team_fixture_summary(team_fix: pd.DataFrame, upcoming_gws: list[int], team_i
                 "blanks_5": int(sum(per_gw.get(gw, 0) == 0 for gw in gw5)),
                 "doubles_5": int(sum(per_gw.get(gw, 0) >= 2 for gw in gw5)),
                 "next_opp": labels[0] if labels else "",
+                "next_fdr": float(tf.loc[tf["gw"] == upcoming_gws[0], "fdr"].mean()) if n_next else np.nan,
                 "next5_str": " | ".join(labels),
             }
         )
@@ -226,6 +227,33 @@ def momentum_tag(net_pct: float) -> str:
     return "–"
 
 
+def ownership_tags(selected_pct: pd.Series) -> pd.Series:
+    """Vectorised :func:`ownership_tag` (same thresholds, same labels)."""
+    s = selected_pct.astype(float)
+    out = np.select(
+        [s > cfg.OWNERSHIP_TEMPLATE, s >= cfg.OWNERSHIP_POPULAR, s < cfg.OWNERSHIP_DIFFERENTIAL],
+        ["Template", "Popular", "Differential"],
+        default="Balanced",
+    )
+    return pd.Series(out, index=selected_pct.index, dtype=object)
+
+
+def momentum_tags(net_pct: pd.Series) -> pd.Series:
+    """Vectorised :func:`momentum_tag`."""
+    s = net_pct.astype(float)
+    out = np.select(
+        [
+            s >= cfg.PRICE_RISE_NET_PCT,
+            s >= cfg.PRICE_RISE_NET_PCT / 2,
+            s <= cfg.PRICE_FALL_NET_PCT,
+            s <= cfg.PRICE_FALL_NET_PCT / 2,
+        ],
+        ["▲ Likely rise", "↗ Rising", "▼ Likely fall", "↘ Falling"],
+        default="–",
+    )
+    return pd.Series(out, index=net_pct.index, dtype=object)
+
+
 def base_availability(players: pd.DataFrame) -> pd.Series:
     """Probability of playing next GW (0-1).
 
@@ -328,10 +356,10 @@ def compute_player_metrics(
 
     # ---- Value & ownership ---------------------------------------------------- #
     df["pts_per_m"] = df["total_points"] / df["price"]
-    df["ownership_tag"] = df["selected_by_percent"].apply(ownership_tag)
+    df["ownership_tag"] = ownership_tags(df["selected_by_percent"])
     df["net_transfers"] = df["transfers_in_event"] - df["transfers_out_event"]
     df["net_transfers_pct"] = df["net_transfers"] / max(total_managers, 1) * 100
-    df["price_momentum"] = df["net_transfers_pct"].apply(momentum_tag)
+    df["price_momentum"] = momentum_tags(df["net_transfers_pct"])
 
     # Teams with no upcoming fixtures in the window
     for col, default in [

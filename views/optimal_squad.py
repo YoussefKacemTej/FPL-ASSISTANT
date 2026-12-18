@@ -5,18 +5,18 @@ from __future__ import annotations
 import streamlit as st
 
 import config as cfg
-from fpl.context import get_context
+from appkit.context import get_context
+from appkit.team import load_my_team, player_label
 from fpl.optimizer import best_xi, optimise_squad
-from fpl.utils import page_header, pitch, player_column_config, section, with_badges
-from views.common import load_my_team, player_label
+from ui import components as ui
 
 
 def render() -> None:
     ctx = get_context()
     p = ctx.players
-    page_header("Optimal Squad", "Wildcard or Free Hit: the best 15 by linear optimisation", ctx.gw)
+    ui.page_header("Optimal Squad", "Wildcard or Free Hit: the best 15 by linear optimisation", ctx.gw)
 
-    team = load_my_team(ctx, show_prompt=False)
+    team = load_my_team(ctx, quiet=True)
     with st.container(border=True):
         c1, c2, c3 = st.columns(3, gap="large")
         mode = c1.segmented_control("Chip", ["Wildcard", "Free Hit"], default="Wildcard", key="opt_mode") or "Wildcard"
@@ -26,7 +26,7 @@ def render() -> None:
         budget_choice = c2.radio("Budget", budget_options, horizontal=True)
         if budget_choice == "Custom":
             budget = c2.number_input("Custom budget (£m)", 80.0, 120.0, cfg.DEFAULT_BUDGET, 0.1)
-        elif budget_choice.startswith("My value"):
+        elif budget_choice.startswith("My value") and team:
             budget = team.value
         else:
             budget = cfg.DEFAULT_BUDGET
@@ -58,7 +58,7 @@ def render() -> None:
             )
     stored = st.session_state.get("opt_result")
     if stored is None:
-        st.info("Set your options and press **Optimise squad**.", icon=":material/tune:")
+        ui.empty_state("🧮", "Ready when you are", "Set your options above and press Optimise squad.")
         return
     if stored[0] != params:
         st.warning(
@@ -67,36 +67,38 @@ def render() -> None:
     score_col, budget = stored[0][0], stored[0][1]
     res = stored[1]
     if res.status != "Optimal" or len(res.squad) != 15:
-        st.error(f"No feasible squad found (solver status: {res.status}). Loosen the constraints.")
+        ui.empty_state("⚠", "No feasible squad", f"The solver reported “{res.status}”. Loosen the constraints.")
         return
 
     squad = res.squad
     lineup = best_xi(squad, score_col)
     horizon = "5 GWs" if score_col == "pred_next5" else "next GW"
-    m = st.columns(4)
-    m[0].metric(
-        "Squad cost",
-        f"£{res.cost:.1f}m",
-        f"£{budget - res.cost:.1f}m left",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-    )
-    m[1].metric(
-        f"XI xP · {horizon}", f"{lineup.xi_points:.1f}", border=True, help="Starting XI incl. captain (double points)."
-    )
-    m[2].metric("Formation", lineup.formation, border=True)
+    items = [
+        {"label": "Squad cost", "value": f"£{res.cost:.1f}m", "delta": f"£{budget - res.cost:.1f}m left"},
+        {
+            "label": f"XI xP · {horizon}",
+            "value": f"{lineup.xi_points:.1f}",
+            "help": "Starting XI incl. captain (double points).",
+        },
+        {"label": "Formation", "value": lineup.formation},
+    ]
     if team:
         mine = best_xi(team.squad, score_col)
-        m[3].metric(
-            "vs your current XI", f"{mine.xi_points:.1f}", f"{lineup.xi_points - mine.xi_points:+.1f} xP", border=True
+        items.append(
+            {
+                "label": "vs your current XI",
+                "value": f"{mine.xi_points:.1f}",
+                "delta": f"{lineup.xi_points - mine.xi_points:+.1f} xP",
+                "neutral": False,
+            }
         )
+    ui.kpis(items, key="opt")
 
-    section("Optimal XI", f"captain and vice chosen for {horizon}")
-    pitch(squad, lineup.xi, lineup.bench, lineup.captain, lineup.vice, score_col)
+    ui.section("Optimal XI", f"captain and vice chosen for {horizon}")
+    ui.pitch(squad, lineup.xi, lineup.bench, lineup.captain, lineup.vice, score_col)
 
-    section("Squad list")
-    show = with_badges(squad.sort_values(["element_type", score_col], ascending=[True, False]))
+    ui.section("Squad list")
+    show = ui.with_badges(squad.sort_values(["element_type", score_col], ascending=[True, False]))
     st.dataframe(
         show[
             [
@@ -107,6 +109,7 @@ def render() -> None:
                 "price",
                 "pred_next",
                 "pred_next5",
+                "why",
                 "next5_str",
                 "selected_by_percent",
                 "ownership_tag",
@@ -114,5 +117,5 @@ def render() -> None:
         ],
         hide_index=True,
         width="stretch",
-        column_config=player_column_config(),
+        column_config=ui.player_column_config(),
     )

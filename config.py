@@ -127,6 +127,51 @@ DEFAULT_GLOBAL: dict[str, float] = {
     "bench_weight": 0.10,  # optimiser: value of bench points relative to XI
 }
 
+# --------------------------------------------------------------------------- #
+# Presets
+# --------------------------------------------------------------------------- #
+# Each preset is a set of *overrides* on the defaults above. Keys:
+#   "weights_scale": {feature: multiplier}   applied to every position
+#   "fixture_weight_add": float              added to every position (clipped 0-0.8)
+#   "global": {name: value}                  replaces DEFAULT_GLOBAL entries
+PRESETS: dict[str, dict] = {
+    "balanced": {
+        "label": "Balanced",
+        "icon": ":material/balance:",
+        "help": "The default model: quality, fixtures and minutes in proportion.",
+    },
+    "form": {
+        "label": "Form-chaser",
+        "icon": ":material/local_fire_department:",
+        "help": "Leans on the last 5 gameweeks: recent form and recent per-90 rates count more.",
+        "weights_scale": {"form5": 2.0, "ppg": 0.5},
+        "global": {"recency_weight": 0.8},
+    },
+    "fixtures": {
+        "label": "Fixture-focused",
+        "icon": ":material/calendar_month:",
+        "help": "Opponent difficulty drives more of each match score; home advantage counts more.",
+        "fixture_weight_add": 0.2,
+        "global": {"home_advantage": 0.45},
+    },
+    "nailed": {
+        "label": "Safe / nailed",
+        "icon": ":material/verified_user:",
+        "help": "Punishes rotation hard (minutes factor squared) and values steady points per game.",
+        "weights_scale": {"ppg": 1.5, "bps90": 1.3},
+        "global": {"minutes_exponent": 2.0},
+    },
+    "differential": {
+        "label": "Differential hunter",
+        "icon": ":material/radar:",
+        "help": "Ranks by underlying attacking threat (xG, xA) and discounts FPL's own ep_next and "
+        "points per game, which mostly follow already-popular players.",
+        "weights_scale": {"xg90": 1.6, "xa90": 1.6, "ep_next": 0.3, "ppg": 0.4},
+        "global": {"recency_weight": 0.65},
+    },
+}
+DEFAULT_PRESET = "balanced"
+
 # Season-start handling: model output is blended with FPL's ep_next until this
 # many gameweeks have been completed.
 BLEND_FULL_AT_GW = 4

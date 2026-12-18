@@ -21,7 +21,9 @@ How a prediction is built
 
 from __future__ import annotations
 
+import base64
 import json
+import zlib
 from dataclasses import asdict, dataclass, field
 
 import numpy as np
@@ -64,7 +66,89 @@ class ModelSettings:
 
     @classmethod
     def from_json(cls, raw: str) -> ModelSettings:
-        return cls(**json.loads(raw))
+        """Parse :meth:`to_json` output. Unknown keys are ignored, missing ones default."""
+        payload = json.loads(raw)
+        if not isinstance(payload, dict):
+            raise ValueError("Model settings must be a JSON object")
+        base = cls()
+        known = set(asdict(base))
+        clean = {k: v for k, v in payload.items() if k in known}
+        if "weights" in clean:
+            merged = json.loads(json.dumps(base.weights))
+            for pos, feats in clean["weights"].items():
+                if pos in merged:
+                    merged[pos].update({f: float(v) for f, v in feats.items() if f in merged[pos]})
+            clean["weights"] = merged
+        for key in ("fixture_weight", "upside"):
+            if key in clean:
+                clean[key] = {**getattr(base, key), **{p: float(v) for p, v in clean[key].items()}}
+        for key in ("home_advantage", "minutes_exponent", "recency_weight", "bench_weight"):
+            if key in clean:
+                clean[key] = float(clean[key])
+        return cls(**clean)
+
+    # ---- presets & sharing ------------------------------------------------- #
+    @classmethod
+    def from_preset(cls, name: str) -> ModelSettings:
+        """Defaults with a :data:`config.PRESETS` entry applied."""
+        s = cls()
+        preset = cfg.PRESETS.get(name, {})
+        for feat, mult in preset.get("weights_scale", {}).items():
+            for pos in cfg.POSITIONS:
+                s.weights[pos][feat] = round(s.weights[pos][feat] * mult, 4)
+        add = preset.get("fixture_weight_add", 0.0)
+        if add:
+            s.fixture_weight = {p: round(min(0.8, max(0.0, v + add)), 4) for p, v in s.fixture_weight.items()}
+        for key, value in preset.get("global", {}).items():
+            setattr(s, key, float(value))
+        return s
+
+    def diff(self, other: ModelSettings) -> dict:
+        """Nested dict of the values in ``self`` that differ from ``other``."""
+        mine, theirs = asdict(self), asdict(other)
+        out: dict = {}
+        for key, value in mine.items():
+            if isinstance(value, dict):
+                sub: dict = {}
+                for k, v in value.items():
+                    if isinstance(v, dict):
+                        inner = {f: x for f, x in v.items() if abs(x - theirs[key][k][f]) > 1e-9}
+                        if inner:
+                            sub[k] = inner
+                    elif abs(v - theirs[key][k]) > 1e-9:
+                        sub[k] = v
+                if sub:
+                    out[key] = sub
+            elif abs(value - theirs[key]) > 1e-9:
+                out[key] = value
+        return out
+
+    def to_query(self) -> str:
+        """Compact URL-safe token: base64 of the diff from the defaults ('' if default)."""
+        delta = self.diff(ModelSettings())
+        if not delta:
+            return ""
+        raw = json.dumps(delta, separators=(",", ":"), sort_keys=True).encode()
+        return base64.urlsafe_b64encode(zlib.compress(raw, 9)).decode().rstrip("=")
+
+    @classmethod
+    def from_query(cls, token: str) -> ModelSettings:
+        """Inverse of :meth:`to_query`. Raises ``ValueError`` on a malformed token."""
+        if not token:
+            return cls()
+        try:
+            padded = token + "=" * (-len(token) % 4)
+            delta = json.loads(zlib.decompress(base64.urlsafe_b64decode(padded)))
+        except Exception as exc:  # binascii.Error, zlib.error, JSONDecodeError
+            raise ValueError("Invalid model-settings token") from exc
+        return cls.from_json(json.dumps(delta))
+
+    def matches_preset(self) -> str | None:
+        """Name of the preset these settings equal, if any."""
+        for name in cfg.PRESETS:
+            if not self.diff(ModelSettings.from_preset(name)):
+                return name
+        return None
 
 
 # --------------------------------------------------------------------------- #

@@ -179,6 +179,7 @@ def suggest_transfers(
     for outs in combinations(mine, n_transfers):
         budget = bank + sum(r[_PRICE] for r in outs)
         rest = [r for r in mine if r not in outs]
+        options: list[tuple[tuple, ...]]
         if n_transfers == 1:
             options = [(c,) for c in shortlist[outs[0][_POS]]]
         else:
@@ -206,7 +207,8 @@ def suggest_transfers(
     horizon = "next" if k_rank == _S1 else "next5"
     plans.sort(key=lambda p: p.net(horizon), reverse=True)
     # Keep variety: at most two plans with the same incoming player set
-    final, used = [], {}
+    final: list[TransferPlan] = []
+    used: dict[tuple[int, ...], int] = {}
     for p in plans:
         if used.get(p.in_ids, 0) >= 2:
             continue
@@ -236,7 +238,7 @@ def _binary_vars(prob: pulp.LpProblem, name: str, ids: list[int]) -> dict:
     """Binary variable per id - works with PuLP 2.x and PuLP 4.x APIs."""
     if hasattr(prob, "add_variable_dict"):  # PuLP >= 4
         return prob.add_variable_dict(name, ids, cat="Binary")
-    return pulp.LpVariable.dicts(name, ids, cat="Binary")
+    return pulp.LpVariable.dicts(name, ids, cat="Binary")  # type: ignore[attr-defined]
 
 
 def _solver(time_limit: int) -> pulp.LpSolver:
@@ -249,7 +251,7 @@ def _solver(time_limit: int) -> pulp.LpSolver:
     if "HiGHS" in available:
         return pulp.HiGHS(msg=False, timeLimit=time_limit)
     if "PULP_CBC_CMD" in available:
-        return pulp.PULP_CBC_CMD(msg=False, timeLimit=time_limit)
+        return pulp.PULP_CBC_CMD(msg=False, timeLimit=time_limit)  # type: ignore[attr-defined]
     if "COIN_CMD" in available:
         return pulp.COIN_CMD(msg=False, timeLimit=time_limit)
     raise RuntimeError("No MILP solver found - run `pip install highspy`.")
@@ -324,7 +326,7 @@ def optimise_squad(
     if hasattr(result, "status"):  # PuLP >= 4 returns an LpSolveStats object
         status = result.status.name
     else:  # PuLP 2.x returns an int status code
-        status = pulp.LpStatus[result]
+        status = pulp.LpStatus[result]  # type: ignore[attr-defined]
     chosen = [i for i in ids if (x[i].value() or 0) > 0.5]
     starters = [i for i in ids if (y[i].value() or 0) > 0.5]
     captain = next((i for i in ids if (c[i].value() or 0) > 0.5), starters[0] if starters else -1)
