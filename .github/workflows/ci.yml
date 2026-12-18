@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          uv venv
+          uv pip install -r requirements.txt
+          uv pip install ruff mypy pytest pytest-cov types-requests sqlalchemy
+      - name: Lint & format
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Types
+        run: uv run mypy
+      - name: Theme tokens in sync
+        run: uv run python scripts/sync_theme.py --check
+      - name: Tests (offline, recorded fixtures)
+        run: uv run pytest --cov --cov-report=term --cov-fail-under=80
