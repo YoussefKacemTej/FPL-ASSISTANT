@@ -1,0 +1,30 @@
+[theme]
+base = "light"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+headingFont = "Inter"
+primaryColor = "#37003c"
+backgroundColor = "#f6f4f8"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#191919"
+linkColor = "#7a1b85"
+borderColor = "#e4dee8"
+dataframeBorderColor = "#ece7ef"
+dataframeHeaderBackgroundColor = "#f3eef5"
+baseRadius = "10px"
+buttonRadius = "8px"
+showWidgetBorder = true
+metricValueFontWeight = 700
+chartCategoricalColors = ["#37003c", "#9a9a9a", "#257de0"]
+
+[theme.sidebar]
+backgroundColor = "#2a0030"
+secondaryBackgroundColor = "#3d0a44"
+textColor = "#f4ecf6"
+primaryColor = "#00ff85"
+borderColor = "#55205c"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false

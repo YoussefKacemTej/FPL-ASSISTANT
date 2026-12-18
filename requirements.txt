@@ -1,0 +1,7 @@
+streamlit>=1.50
+pandas>=2.1
+numpy>=1.26
+requests>=2.31
+plotly>=5.20
+pulp>=2.8
+highspy>=1.7  # MILP solver for PuLP (PuLP 3+ no longer bundles CBC)
