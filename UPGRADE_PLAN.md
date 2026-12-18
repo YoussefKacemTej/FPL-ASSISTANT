@@ -2,7 +2,14 @@
 
 This plan turns the upgrade brief into small steps that can each be shipped on their own. It is based on the code as it stands today (2,942 lines of Python in `app.py`, `config.py`, `fpl/` and `views/`).
 Every step ends with the app running (`streamlit run app.py`) and with its acceptance check passing.
-**Status: draft. Waiting for approval before Phase 2.** Phase 1 can start as soon as the open questions in §0 are answered.
+**Status: done (v2.0.0, 2026-12-18).** All six phases have been implemented. See `CHANGELOG.md` for what shipped.
+
+Answers used for the open questions in §0, after "finish the app and the git":
+- git: a local repo with conventional commits, tagged `v2.0.0`. No remote is configured; you add GitHub when you want it.
+- No third-party skills or services were installed. Tooling is uv, ruff, mypy, pytest and pre-commit.
+- No paid service or account was created. The remote history store is opt-in through your own SQLAlchemy URL in secrets.
+- The mini-league uses only the official FPL API, so your team ID goes nowhere else.
+- Design direction A ("Matchday programme"); see `DESIGN_DIRECTIONS.md`.
 
 ---
 

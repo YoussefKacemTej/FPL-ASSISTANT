@@ -3,19 +3,27 @@
 A personal Streamlit app that suggests Fantasy Premier League players every gameweek,
 using data from the free official FPL API (no key needed).
 
-| Page | What it does |
-|---|---|
-| 🏠 **Dashboard** | Current/next GW, live deadline countdown, top 5 picks per position, captain options, value picks, price movers |
-| 🔎 **Player Explorer** | Filter/sort every player by all metrics; click a row for a form chart, upcoming fixtures and a "why this score" breakdown |
-| 👕 **My Team** | Loads your squad by team ID, flags weak spots, suggests the best XI, captain, vice and bench order |
-| 🔁 **Transfer Suggestions** | Best 1- and 2-transfer moves within budget, position and 3-per-club rules, with -4 hits accounted for |
-| 📅 **Fixture Ticker** | Heatmap of the next 3–8 GWs for all 20 teams, sortable by easiest run, shows blanks and doubles |
-| 🧮 **Optimal Squad** | PuLP linear optimisation of the best 15-man Wildcard (next 5 GWs) or Free Hit (next GW) squad |
-| 📈 **History Tracker** | Saves each GW's predictions to SQLite and compares them with actual points |
+| Section | Page | What it does |
+|---|---|---|
+| This week | **Dashboard** | Action centre: deadline in your time zone, squad alerts, the best transfer (with hit maths), captain, bench order and a chip hint, each with a "because". Also top picks, captaincy, value and price movers. |
+| | **My Team** | Your squad on a pitch, suggested XI, armband with reasons, weak-spot flags |
+| | **Transfers** | Best 1- and 2-transfer moves within budget, position and 3-per-club rules, hits included |
+| Research | **Player Explorer** | Filter and sort every player, saved views, column picker, multi-select into Compare or Watchlist |
+| | **Compare Players** | 2–4 players side by side: xP by GW, head-to-head table, score breakdowns |
+| | **Watchlist** | Players you track, with alerts for price, status, fixture and prediction changes |
+| | **Fixture Ticker** | FDR grid for the next 3–8 GWs, numbers in every cell, optional colour-blind palette |
+| Planning | **Planner & Chips** | Multi-GW transfer plan (banking vs using free transfers) and the best GW for each chip |
+| | **Optimal Squad** | PuLP MILP for the best 15 (Wildcard / Free Hit) |
+| | **Mini-league** | Effective ownership in your private leagues: differentials, threats and template picks |
+| | **Model History** | Saved predictions vs actual points: rank correlation, calibration, preset backtest |
+
+**Model presets** (Balanced, Form, Fixtures, Nailed, Differential) re-weight the same model in one
+click. **Advanced settings** shows a live top-10 diff before you apply changes. Settings, team and
+preset are kept in the URL, so a link reopens the same view.
 
 ## Run locally
 
-Python 3.10+ is required.
+Python 3.12 is used for development and CI (3.11+ should work).
 
 ```bash
 cd Fantasy-PL
@@ -24,6 +32,8 @@ python -m venv .venv
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+With [uv](https://docs.astral.sh/uv/): `uv venv && uv pip install -r requirements.txt && uv run streamlit run app.py`.
 
 The app opens at http://localhost:8501. Enter your **team ID** in the sidebar. It's the number in
 your FPL points URL: `fantasy.premierleague.com/entry/1234567/event/16`.
@@ -40,12 +50,22 @@ To skip typing it each time, set an environment variable (`FPL_TEAM_ID=1234567`)
 4. Optional: under **Advanced settings → Secrets**, add `FPL_TEAM_ID = "1234567"`.
 
 Community Cloud installs `requirements.txt` automatically. Its disk is **not persistent**: the
-history database resets when the app restarts or sleeps. Use **Export CSV** and **Import CSV** on
-the History Tracker page to keep your record, or run the app locally.
+SQLite history and watchlist reset when the app restarts or sleeps. You have three options:
+
+- Use **Export CSV** and **Import CSV** on the Model History page.
+- Run the app locally.
+- Point it at a database you control with a `[history] url = "..."` secret (any SQLAlchemy URL;
+  see `.streamlit/secrets.toml.example`). Add the database driver to `requirements.txt` too.
+
+## Privacy
+
+Your team ID is only sent to the official FPL API (`fantasy.premierleague.com`). The app has no
+analytics and no accounts. Everything it saves stays in `data/`, unless you configure your own
+database as described above.
 
 ## How the model works
 
-All weights live in `config.py`. You can also tune them live in the sidebar under **⚙️ Model settings**.
+All weights live in `config.py`. Pick a preset in the sidebar, or tune every weight under **Advanced settings**.
 
 1. **Metrics** (`fpl/metrics.py`), computed for every player:
    - form: average points over the last 5 appearances
@@ -70,8 +90,8 @@ All weights live in `config.py`. You can also tune them live in the sidebar unde
    - Fixtures are summed per GW, so a double gameweek scores about twice as much and a blank
      scores 0.
 3. **Season start**: until GW4 is complete, predictions are blended with FPL's `ep_next`. Before
-   GW6, season totals can also be padded with last season's stats. This is a toggle in Model
-   settings and does a one-off download of about 30 seconds.
+   GW6, season totals can also be padded with last season's stats. This is a toggle under
+   **Display & data** and does a one-off download of about 30 seconds.
 
 ## Notes & limitations
 
@@ -85,29 +105,52 @@ All weights live in `config.py`. You can also tune them live in the sidebar unde
   made for the next deadline are private until it passes.
 - **Recent form:** this comes from the bulk `event/{gw}/live/` endpoint (8 requests) rather than
   ~700 separate `element-summary` calls. `element-summary` is used for the player detail chart.
-- **Caching:** all API calls are cached for 1 hour. Use **🔄 Refresh FPL data** in the sidebar to
-  force a reload.
+- **API errors:** when FPL is updating (usually for an hour or two after each deadline), the app
+  says so and offers *Try again* instead of crashing.
+- **Caching:** all API calls are cached for 1 hour. Use **Refresh FPL data** (under Display & data)
+  to force a reload.
 
 ## Project structure
 
 ```
 Fantasy-PL/
-├── app.py                  # entry point: sidebar (team ID, model settings) + st.navigation
-├── config.py               # ALL weights, thresholds, colours in one place
-├── requirements.txt
-├── README.md
-├── .streamlit/config.toml  # theme
-├── fpl/
-│   ├── data.py             # cached FPL API wrappers + GW detection + free-transfer estimate
-│   ├── metrics.py          # form, minutes, per-90s, FDR, tags
-│   ├── model.py            # normalisation, weights, predicted points
-│   ├── optimizer.py        # best XI, transfer search, PuLP squad optimiser
-│   ├── history.py          # SQLite prediction log + accuracy evaluation
-│   ├── context.py          # builds the shared (cached) data for every page
-│   └── utils.py            # styling, colours, table column configs
+├── app.py                  # entry: theme, sidebar, Advanced settings dialog, st.navigation
+├── config.py               # source of truth: weights, thresholds, presets
+├── fpl/                    # pure Python, no Streamlit (unit-tested)
+│   ├── api.py              # HTTP client + typed errors (GameUpdating, NotFound, ...)
+│   ├── types.py            # TypedDicts for API payloads, Horizon enum
+│   ├── data.py             # payload parsers, gameweek info, free-transfer estimate
+│   ├── pipeline.py         # bootstrap + fixtures + live -> predictions
+│   ├── metrics.py  model.py  explain.py
+│   ├── optimizer.py        # best XI, transfer search, PuLP squad
+│   ├── planner.py          # multi-GW transfer plan, chip planner
+│   ├── history.py          # HistoryStore: SQLite (default) or SQLAlchemy URL
+│   ├── league.py  watch.py # mini-league EO, watchlist alerts
+├── appkit/                 # Streamlit adapters: caching, session/URL state, page registry
+├── ui/                     # design system: theme.py (tokens), components.py, styles.css
 ├── views/                  # one module per page, each with render()
-│   ├── dashboard.py  explorer.py  my_team.py  transfers.py
-│   ├── fixture_ticker.py  optimal_squad.py  history_tracker.py
-│   └── common.py           # loading your squad
-└── data/history.db         # created automatically
+├── scripts/                # record_fixtures, update_golden, sync_theme, package
+├── tests/                  # unit, golden (recorded API data, offline), AppTest smoke tests
+└── data/                   # history.db, explorer views (git-ignored)
 ```
+
+## Development
+
+```bash
+uv pip install -r requirements.txt ruff mypy pytest pytest-cov pre-commit types-requests sqlalchemy
+pre-commit install                         # ruff, mypy, theme check on commit; fast tests on push
+python -m pytest                           # all tests, offline (add -m "not slow" to skip UI smoke tests)
+python -m pytest --cov                     # coverage of fpl/ (currently 94%)
+```
+
+- **Tests never touch the network.** They run on recorded payloads in `tests/fixtures/`.
+  `python scripts/record_fixtures.py` refreshes them.
+- **Golden tests** (`tests/test_golden.py`) pin the model's outputs. If you *intend* to change
+  predictions, run `python scripts/update_golden.py` and explain the diff in `CHANGELOG.md`.
+- **Design tokens** live in `ui/theme.py`. After changing them, run `python scripts/sync_theme.py`
+  to regenerate `.streamlit/config.toml`. CI fails if the two are out of sync, or if any
+  text/background pair drops below WCAG AA.
+- **Dependencies:** edit `pyproject.toml`, then
+  `uv pip compile pyproject.toml -o requirements.txt --python-version 3.12`.
+- **Sharing a zip:** `python scripts/package.py` zips only the files tracked by git.
+- **Commits:** use conventional messages (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`).
