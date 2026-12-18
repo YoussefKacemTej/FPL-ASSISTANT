@@ -41,8 +41,11 @@ def sidebar() -> None:
             pass
         if "team_id" not in st.session_state:
             st.session_state["team_id"] = str(default_id)
-        st.text_input("My FPL team ID", key="team_id",
-                      help="The number in your FPL URL: fantasy.premierleague.com/entry/**1234567**/event/…")
+        st.text_input(
+            "My FPL team ID",
+            key="team_id",
+            help="The number in your FPL URL: fantasy.premierleague.com/entry/**1234567**/event/…",
+        )
 
         with st.expander("⚙️ Model settings", expanded=False):
             st.caption("Relative weight of each metric per position (normalised automatically).")
@@ -50,25 +53,55 @@ def sidebar() -> None:
             for tab, pos in zip(tabs, cfg.POSITIONS):
                 with tab:
                     for feat, meta in cfg.FEATURES.items():
-                        st.slider(meta["label"], 0.0, 0.5, cfg.DEFAULT_WEIGHTS[pos][feat], 0.01,
-                                  key=f"w_{pos}_{feat}")
-                    st.slider("Fixture weight", 0.0, 0.8, cfg.DEFAULT_FIXTURE_WEIGHT[pos], 0.05,
-                              key=f"fw_{pos}",
-                              help="How much the opponent drives the per-match score vs player quality.")
-                    st.slider("Upside (pts above appearance)", 1.0, 10.0, cfg.DEFAULT_UPSIDE[pos], 0.5,
-                              key=f"up_{pos}",
-                              help="Points a perfect player in the easiest fixture scores above the 2 for playing.")
+                        st.slider(meta["label"], 0.0, 0.5, cfg.DEFAULT_WEIGHTS[pos][feat], 0.01, key=f"w_{pos}_{feat}")
+                    st.slider(
+                        "Fixture weight",
+                        0.0,
+                        0.8,
+                        cfg.DEFAULT_FIXTURE_WEIGHT[pos],
+                        0.05,
+                        key=f"fw_{pos}",
+                        help="How much the opponent drives the per-match score vs player quality.",
+                    )
+                    st.slider(
+                        "Upside (pts above appearance)",
+                        1.0,
+                        10.0,
+                        cfg.DEFAULT_UPSIDE[pos],
+                        0.5,
+                        key=f"up_{pos}",
+                        help="Points a perfect player in the easiest fixture scores above the 2 for playing.",
+                    )
             st.markdown("**Global**")
-            st.slider("Home advantage (FDR)", 0.0, 1.0, cfg.DEFAULT_GLOBAL["home_advantage"], 0.05,
-                      key="g_home_advantage")
-            st.slider("Minutes penalty exponent", 0.0, 3.0, cfg.DEFAULT_GLOBAL["minutes_exponent"], 0.1,
-                      key="g_minutes_exponent", help="minutes factor = reliability ^ exponent")
-            st.slider("Recency weight (last 5 GWs vs season)", 0.0, 1.0,
-                      cfg.DEFAULT_GLOBAL["recency_weight"], 0.05, key="g_recency_weight")
-            st.slider("Bench weight (optimiser)", 0.0, 0.5, cfg.DEFAULT_GLOBAL["bench_weight"], 0.05,
-                      key="g_bench_weight")
-            st.checkbox("Blend last season early in the season", value=True, key="use_last_season",
-                        help="Before GW6, pad this season's stats with last season's (one-off ~30s download).")
+            st.slider(
+                "Home advantage (FDR)", 0.0, 1.0, cfg.DEFAULT_GLOBAL["home_advantage"], 0.05, key="g_home_advantage"
+            )
+            st.slider(
+                "Minutes penalty exponent",
+                0.0,
+                3.0,
+                cfg.DEFAULT_GLOBAL["minutes_exponent"],
+                0.1,
+                key="g_minutes_exponent",
+                help="minutes factor = reliability ^ exponent",
+            )
+            st.slider(
+                "Recency weight (last 5 GWs vs season)",
+                0.0,
+                1.0,
+                cfg.DEFAULT_GLOBAL["recency_weight"],
+                0.05,
+                key="g_recency_weight",
+            )
+            st.slider(
+                "Bench weight (optimiser)", 0.0, 0.5, cfg.DEFAULT_GLOBAL["bench_weight"], 0.05, key="g_bench_weight"
+            )
+            st.checkbox(
+                "Blend last season early in the season",
+                value=True,
+                key="use_last_season",
+                help="Before GW6, pad this season's stats with last season's (one-off ~30s download).",
+            )
             st.button("Reset to defaults", on_click=_reset_settings)
 
         if st.button("🔄 Refresh FPL data", width="stretch"):

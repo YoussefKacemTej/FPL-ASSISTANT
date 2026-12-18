@@ -35,17 +35,17 @@ MAX_FREE_TRANSFERS = 5
 # with the per-position weights below. `True` = higher is better,
 # `False` = lower is better (inverted after normalisation).
 FEATURES: dict[str, dict] = {
-    "form5":    {"label": "Form (last 5 played)",        "higher_better": True},
-    "xg90":     {"label": "xG / 90",                     "higher_better": True},
-    "xa90":     {"label": "xA / 90",                     "higher_better": True},
-    "ict90":    {"label": "ICT index / 90",              "higher_better": True},
-    "bps90":    {"label": "BPS / 90",                    "higher_better": True},
-    "cs_rate":  {"label": "Clean-sheet rate",            "higher_better": True},
-    "xgc90":    {"label": "xG conceded / 90",            "higher_better": False},
-    "saves90":  {"label": "Saves / 90",                  "higher_better": True},
-    "dc90":     {"label": "Defensive contribution / 90", "higher_better": True},
-    "ep_next":  {"label": "FPL ep_next",                 "higher_better": True},
-    "ppg":      {"label": "Points per game (season)",    "higher_better": True},
+    "form5": {"label": "Form (last 5 played)", "higher_better": True},
+    "xg90": {"label": "xG / 90", "higher_better": True},
+    "xa90": {"label": "xA / 90", "higher_better": True},
+    "ict90": {"label": "ICT index / 90", "higher_better": True},
+    "bps90": {"label": "BPS / 90", "higher_better": True},
+    "cs_rate": {"label": "Clean-sheet rate", "higher_better": True},
+    "xgc90": {"label": "xG conceded / 90", "higher_better": False},
+    "saves90": {"label": "Saves / 90", "higher_better": True},
+    "dc90": {"label": "Defensive contribution / 90", "higher_better": True},
+    "ep_next": {"label": "FPL ep_next", "higher_better": True},
+    "ppg": {"label": "Points per game (season)", "higher_better": True},
 }
 
 # Per-position weights. They do not need to sum to 1 (the model divides by
@@ -55,18 +55,58 @@ FEATURES: dict[str, dict] = {
 #   MID -> balanced attacking profile
 #   FWD -> xG is king
 DEFAULT_WEIGHTS: dict[str, dict[str, float]] = {
-    "GK":  {"form5": 0.15, "xg90": 0.00, "xa90": 0.00, "ict90": 0.05, "bps90": 0.15,
-            "cs_rate": 0.25, "xgc90": 0.15, "saves90": 0.15, "dc90": 0.00,
-            "ep_next": 0.10, "ppg": 0.10},
-    "DEF": {"form5": 0.15, "xg90": 0.08, "xa90": 0.08, "ict90": 0.05, "bps90": 0.10,
-            "cs_rate": 0.20, "xgc90": 0.12, "saves90": 0.00, "dc90": 0.08,
-            "ep_next": 0.10, "ppg": 0.06},
-    "MID": {"form5": 0.20, "xg90": 0.18, "xa90": 0.15, "ict90": 0.10, "bps90": 0.06,
-            "cs_rate": 0.02, "xgc90": 0.00, "saves90": 0.00, "dc90": 0.04,
-            "ep_next": 0.13, "ppg": 0.12},
-    "FWD": {"form5": 0.20, "xg90": 0.28, "xa90": 0.10, "ict90": 0.10, "bps90": 0.05,
-            "cs_rate": 0.00, "xgc90": 0.00, "saves90": 0.00, "dc90": 0.02,
-            "ep_next": 0.13, "ppg": 0.12},
+    "GK": {
+        "form5": 0.15,
+        "xg90": 0.00,
+        "xa90": 0.00,
+        "ict90": 0.05,
+        "bps90": 0.15,
+        "cs_rate": 0.25,
+        "xgc90": 0.15,
+        "saves90": 0.15,
+        "dc90": 0.00,
+        "ep_next": 0.10,
+        "ppg": 0.10,
+    },
+    "DEF": {
+        "form5": 0.15,
+        "xg90": 0.08,
+        "xa90": 0.08,
+        "ict90": 0.05,
+        "bps90": 0.10,
+        "cs_rate": 0.20,
+        "xgc90": 0.12,
+        "saves90": 0.00,
+        "dc90": 0.08,
+        "ep_next": 0.10,
+        "ppg": 0.06,
+    },
+    "MID": {
+        "form5": 0.20,
+        "xg90": 0.18,
+        "xa90": 0.15,
+        "ict90": 0.10,
+        "bps90": 0.06,
+        "cs_rate": 0.02,
+        "xgc90": 0.00,
+        "saves90": 0.00,
+        "dc90": 0.04,
+        "ep_next": 0.13,
+        "ppg": 0.12,
+    },
+    "FWD": {
+        "form5": 0.20,
+        "xg90": 0.28,
+        "xa90": 0.10,
+        "ict90": 0.10,
+        "bps90": 0.05,
+        "cs_rate": 0.00,
+        "xgc90": 0.00,
+        "saves90": 0.00,
+        "dc90": 0.02,
+        "ep_next": 0.13,
+        "ppg": 0.12,
+    },
 }
 
 # How much the fixture (opponent difficulty) drives the per-match score,
@@ -81,10 +121,10 @@ APPEARANCE_POINTS = 2.0
 
 # Global model knobs
 DEFAULT_GLOBAL: dict[str, float] = {
-    "home_advantage": 0.3,     # FDR is lowered by this at home, raised away
-    "minutes_exponent": 1.0,   # minutes factor = reliability ** exponent (higher = harsher)
-    "recency_weight": 0.5,     # share of last-5-GW per-90 stats vs whole season
-    "bench_weight": 0.10,      # optimiser: value of bench points relative to XI
+    "home_advantage": 0.3,  # FDR is lowered by this at home, raised away
+    "minutes_exponent": 1.0,  # minutes factor = reliability ** exponent (higher = harsher)
+    "recency_weight": 0.5,  # share of last-5-GW per-90 stats vs whole season
+    "bench_weight": 0.10,  # optimiser: value of bench points relative to XI
 }
 
 # Season-start handling: model output is blended with FPL's ep_next until this
@@ -110,10 +150,10 @@ PRICE_RISE_NET_PCT = 0.40
 PRICE_FALL_NET_PCT = -0.40
 
 # Weak-spot flags (My Team)
-FLAG_LOW_FORM = 2.5          # avg points over last 5 played
-FLAG_BAD_FIXTURE_FDR = 3.6   # avg adjusted FDR over next 3
-FLAG_ROTATION = 0.60         # minutes reliability below this = rotation risk
-FLAG_DOUBTFUL_CHANCE = 75    # chance of playing below this = doubt
+FLAG_LOW_FORM = 2.5  # avg points over last 5 played
+FLAG_BAD_FIXTURE_FDR = 3.6  # avg adjusted FDR over next 3
+FLAG_ROTATION = 0.60  # minutes reliability below this = rotation risk
+FLAG_DOUBTFUL_CHANCE = 75  # chance of playing below this = doubt
 
 # Availability multipliers used when chance_of_playing is null
 STATUS_AVAILABILITY: dict[str, float] = {
@@ -144,13 +184,33 @@ FDR_TEXT_COLOURS: dict[int, str] = {1: "#ffffff", 2: "#1a1a1a", 3: "#1a1a1a", 4:
 
 # Primary club colours (short name -> hex). Unknown teams fall back to grey.
 TEAM_COLOURS: dict[str, str] = {
-    "ARS": "#EF0107", "AVL": "#670E36", "BOU": "#DA291C", "BRE": "#E30613",
-    "BHA": "#0057B8", "BUR": "#6C1D45", "CHE": "#034694", "COV": "#59CBE8",
-    "CRY": "#1B458F", "EVE": "#003399", "FUL": "#1a1a1a", "HUL": "#F5A12D",
-    "IPS": "#3A64A3", "LEE": "#FFCD00", "LEI": "#003090", "LIV": "#C8102E",
-    "LUT": "#F78F1E", "MCI": "#6CABDD", "MUN": "#DA291C", "NEW": "#241F20",
-    "NFO": "#DD0000", "SHU": "#EE2737", "SOU": "#D71920", "SUN": "#EB172B",
-    "TOT": "#132257", "WHU": "#7A263A", "WOL": "#FDB913",
+    "ARS": "#EF0107",
+    "AVL": "#670E36",
+    "BOU": "#DA291C",
+    "BRE": "#E30613",
+    "BHA": "#0057B8",
+    "BUR": "#6C1D45",
+    "CHE": "#034694",
+    "COV": "#59CBE8",
+    "CRY": "#1B458F",
+    "EVE": "#003399",
+    "FUL": "#1a1a1a",
+    "HUL": "#F5A12D",
+    "IPS": "#3A64A3",
+    "LEE": "#FFCD00",
+    "LEI": "#003090",
+    "LIV": "#C8102E",
+    "LUT": "#F78F1E",
+    "MCI": "#6CABDD",
+    "MUN": "#DA291C",
+    "NEW": "#241F20",
+    "NFO": "#DD0000",
+    "SHU": "#EE2737",
+    "SOU": "#D71920",
+    "SUN": "#EB172B",
+    "TOT": "#132257",
+    "WHU": "#7A263A",
+    "WOL": "#FDB913",
 }
 BADGE_URL = "https://resources.premierleague.com/premierleague/badges/70/t{code}.png"
 PHOTO_URL = "https://resources.premierleague.com/premierleague/photos/players/110x140/p{code}.png"

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pandas as pd
@@ -93,8 +93,19 @@ def get_fixtures() -> pd.DataFrame:
     df = pd.DataFrame(data)
     if df.empty:
         return df
-    keep = ["id", "event", "team_h", "team_a", "team_h_difficulty", "team_a_difficulty",
-            "kickoff_time", "finished", "started", "team_h_score", "team_a_score"]
+    keep = [
+        "id",
+        "event",
+        "team_h",
+        "team_a",
+        "team_h_difficulty",
+        "team_a_difficulty",
+        "kickoff_time",
+        "finished",
+        "started",
+        "team_h_score",
+        "team_a_score",
+    ]
     df = df[[c for c in keep if c in df.columns]].copy()
     # Postponed / unscheduled fixtures have event = None -> keep as <NA>
     df["event"] = pd.to_numeric(df["event"], errors="coerce").astype("Int64")
@@ -118,23 +129,25 @@ def _live_uncached(gw: int) -> pd.DataFrame:
     rows = []
     for el in data.get("elements", []):
         stats = el.get("stats", {})
-        rows.append({
-            "id": el["id"],
-            "gw": gw,
-            "minutes": stats.get("minutes", 0),
-            "total_points": stats.get("total_points", 0),
-            "starts": stats.get("starts", 0),
-            "bps": stats.get("bps", 0),
-            "bonus": stats.get("bonus", 0),
-            "saves": stats.get("saves", 0),
-            "clean_sheets": stats.get("clean_sheets", 0),
-            "defensive_contribution": stats.get("defensive_contribution", 0),
-            "ict_index": float(stats.get("ict_index", 0) or 0),
-            "expected_goals": float(stats.get("expected_goals", 0) or 0),
-            "expected_assists": float(stats.get("expected_assists", 0) or 0),
-            "expected_goal_involvements": float(stats.get("expected_goal_involvements", 0) or 0),
-            "expected_goals_conceded": float(stats.get("expected_goals_conceded", 0) or 0),
-        })
+        rows.append(
+            {
+                "id": el["id"],
+                "gw": gw,
+                "minutes": stats.get("minutes", 0),
+                "total_points": stats.get("total_points", 0),
+                "starts": stats.get("starts", 0),
+                "bps": stats.get("bps", 0),
+                "bonus": stats.get("bonus", 0),
+                "saves": stats.get("saves", 0),
+                "clean_sheets": stats.get("clean_sheets", 0),
+                "defensive_contribution": stats.get("defensive_contribution", 0),
+                "ict_index": float(stats.get("ict_index", 0) or 0),
+                "expected_goals": float(stats.get("expected_goals", 0) or 0),
+                "expected_assists": float(stats.get("expected_assists", 0) or 0),
+                "expected_goal_involvements": float(stats.get("expected_goal_involvements", 0) or 0),
+                "expected_goals_conceded": float(stats.get("expected_goals_conceded", 0) or 0),
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -162,6 +175,7 @@ def get_last_season_totals(player_ids: tuple[int, ...], season_name: str) -> pd.
     ``season_name`` (e.g. "2025/26") is the season to extract; it is part of
     the cache key so the data is refreshed when a new season starts.
     """
+
     def one(pid: int) -> dict | None:
         try:
             summary = fetch_json(f"element-summary/{pid}/")
@@ -215,11 +229,11 @@ def get_picks(team_id: int, gw: int) -> dict:
 class GameweekInfo:
     """Which gameweeks matter right now."""
 
-    current: int | None          # GW in progress / last started (None pre-season)
-    next: int | None             # next GW with an open deadline (None after GW38)
+    current: int | None  # GW in progress / last started (None pre-season)
+    next: int | None  # next GW with an open deadline (None after GW38)
     next_deadline: datetime | None
-    finished: list[int]          # GWs whose matches are all finished
-    last_season_name: str        # e.g. "2025/26" (for season-start blending)
+    finished: list[int]  # GWs whose matches are all finished
+    last_season_name: str  # e.g. "2025/26" (for season-start blending)
 
     @property
     def target(self) -> int | None:
@@ -238,7 +252,7 @@ def gameweek_info(bootstrap: dict) -> GameweekInfo:
         deadline = datetime.fromisoformat(nxt["deadline_time"].replace("Z", "+00:00"))
 
     # Infer the season from the first deadline, e.g. Aug 2026 -> 2026/27
-    first = events[0]["deadline_time"] if events else datetime.now(timezone.utc).isoformat()
+    first = events[0]["deadline_time"] if events else datetime.now(UTC).isoformat()
     start_year = int(first[:4])
     last_season = f"{start_year - 1}/{str(start_year)[-2:]}"
     return GameweekInfo(
@@ -255,9 +269,21 @@ def players_frame(bootstrap: dict) -> pd.DataFrame:
     players = pd.DataFrame(bootstrap["elements"])
     teams = teams_frame(bootstrap)
 
-    numeric = ["ep_next", "ep_this", "form", "points_per_game", "selected_by_percent",
-               "ict_index", "influence", "creativity", "threat", "expected_goals",
-               "expected_assists", "expected_goal_involvements", "expected_goals_conceded"]
+    numeric = [
+        "ep_next",
+        "ep_this",
+        "form",
+        "points_per_game",
+        "selected_by_percent",
+        "ict_index",
+        "influence",
+        "creativity",
+        "threat",
+        "expected_goals",
+        "expected_assists",
+        "expected_goal_involvements",
+        "expected_goals_conceded",
+    ]
     for col in numeric:
         if col in players.columns:
             players[col] = pd.to_numeric(players[col], errors="coerce").fillna(0.0)
@@ -267,16 +293,17 @@ def players_frame(bootstrap: dict) -> pd.DataFrame:
     players["position"] = players["element_type"].map(POSITION_MAP)
     players = players[players["position"].notna()].copy()  # drop non-player types
     players["price"] = players["now_cost"] / 10.0
-    players["chance_of_playing_next_round"] = pd.to_numeric(
-        players["chance_of_playing_next_round"], errors="coerce")
+    players["chance_of_playing_next_round"] = pd.to_numeric(players["chance_of_playing_next_round"], errors="coerce")
     players["photo_code"] = players["photo"].astype(str).str.replace(".jpg", "", regex=False)
 
     # Elements already carry `team_code` in recent seasons; take it from teams
     # instead so the column always exists exactly once.
     players = players.drop(columns=["team_code"], errors="ignore").merge(
         teams[["id", "name", "short_name", "code"]].rename(
-            columns={"id": "team", "name": "team_name", "short_name": "team_short", "code": "team_code"}),
-        on="team", how="left",
+            columns={"id": "team", "name": "team_name", "short_name": "team_short", "code": "team_code"}
+        ),
+        on="team",
+        how="left",
     )
     return players
 

@@ -50,8 +50,7 @@ SCORE_EXPLANATION = """
 class ModelSettings:
     """All tunable model parameters (defaults come from :mod:`config`)."""
 
-    weights: dict[str, dict[str, float]] = field(
-        default_factory=lambda: json.loads(json.dumps(cfg.DEFAULT_WEIGHTS)))
+    weights: dict[str, dict[str, float]] = field(default_factory=lambda: json.loads(json.dumps(cfg.DEFAULT_WEIGHTS)))
     fixture_weight: dict[str, float] = field(default_factory=lambda: dict(cfg.DEFAULT_FIXTURE_WEIGHT))
     upside: dict[str, float] = field(default_factory=lambda: dict(cfg.DEFAULT_UPSIDE))
     home_advantage: float = cfg.DEFAULT_GLOBAL["home_advantage"]
@@ -64,7 +63,7 @@ class ModelSettings:
         return json.dumps(asdict(self), sort_keys=True)
 
     @classmethod
-    def from_json(cls, raw: str) -> "ModelSettings":
+    def from_json(cls, raw: str) -> ModelSettings:
         return cls(**json.loads(raw))
 
 
@@ -118,13 +117,15 @@ def score_breakdown(row: pd.Series, weights: dict[str, dict[str, float]]) -> pd.
         weight = max(w.get(feat, 0), 0)
         if weight == 0:
             continue
-        recs.append({
-            "metric": meta["label"],
-            "raw": row.get(feat, np.nan),
-            "normalised": row.get(f"n_{feat}", 0.0),
-            "weight": weight / total,
-            "contribution": row.get(f"n_{feat}", 0.0) * weight / total,
-        })
+        recs.append(
+            {
+                "metric": meta["label"],
+                "raw": row.get(feat, np.nan),
+                "normalised": row.get(f"n_{feat}", 0.0),
+                "weight": weight / total,
+                "contribution": row.get(f"n_{feat}", 0.0) * weight / total,
+            }
+        )
     return pd.DataFrame(recs).sort_values("contribution", ascending=False)
 
 
@@ -182,7 +183,8 @@ def predict(
             team_mask = df["team"] == group["team"].iloc[0]
             for ease in group["ease"]:
                 per_fix = cfg.APPEARANCE_POINTS + upside[team_mask] * (
-                    (1 - fw[team_mask]) * df.loc[team_mask, "quality"] + fw[team_mask] * ease)
+                    (1 - fw[team_mask]) * df.loc[team_mask, "quality"] + fw[team_mask] * ease
+                )
                 model_k[team_mask] += per_fix * a_k[team_mask] * df.loc[team_mask, "minutes_factor"]
                 fallback_k[team_mask] += ep_base[team_mask] * (0.7 + 0.6 * ease) * a_k[team_mask]
         xp = data_weight * model_k + (1 - data_weight) * fallback_k

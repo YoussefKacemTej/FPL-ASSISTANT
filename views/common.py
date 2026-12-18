@@ -15,10 +15,10 @@ from fpl.context import AppContext
 class MyTeam:
     """The user's squad as of the latest public picks."""
 
-    squad: pd.DataFrame      # 15 rows from ctx.players (+ pick info)
+    squad: pd.DataFrame  # 15 rows from ctx.players (+ pick info)
     entry: dict
-    bank: float              # £m
-    value: float             # £m, squad value at current prices + bank
+    bank: float  # £m
+    value: float  # £m, squad value at current prices + bank
     picks_gw: int
     free_transfers_est: int
     active_chip: str | None
@@ -59,8 +59,15 @@ def load_my_team(ctx: AppContext, show_prompt: bool = True) -> MyTeam | None:
     bank = eh.get("bank", entry.get("last_deadline_bank", 0)) / 10.0
     value = squad["price"].sum() + bank
     ft = data.estimate_free_transfers(history, entry, ctx.gw.next)
-    return MyTeam(squad=squad, entry=entry, bank=bank, value=round(value, 1), picks_gw=picks_gw,
-                  free_transfers_est=ft, active_chip=picks.get("active_chip"))
+    return MyTeam(
+        squad=squad,
+        entry=entry,
+        bank=bank,
+        value=round(value, 1),
+        picks_gw=picks_gw,
+        free_transfers_est=ft,
+        active_chip=picks.get("active_chip"),
+    )
 
 
 def player_label(players: pd.DataFrame, pid: int) -> str:

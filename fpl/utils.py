@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from html import escape
 
 import pandas as pd
@@ -15,13 +15,13 @@ import config as cfg
 # --------------------------------------------------------------------------- #
 # Design tokens (one place for every colour the UI and charts use)
 # --------------------------------------------------------------------------- #
-INK = "#191919"          # primary text
-INK_2 = "#666666"        # secondary text: axis ticks, legends, captions
-GRID = "#e7e7e7"         # hairline gridlines
-AXIS = "#c2c2c2"         # baselines
-SURFACE = "#ffffff"      # chart / card surface
+INK = "#191919"  # primary text
+INK_2 = "#666666"  # secondary text: axis ticks, legends, captions
+GRID = "#e7e7e7"  # hairline gridlines
+AXIS = "#c2c2c2"  # baselines
+SURFACE = "#ffffff"  # chart / card surface
 SERIES_1 = cfg.FPL_PURPLE  # the one series colour (brand purple)
-MUTED = "#9a9a9a"        # comparison / context series
+MUTED = "#9a9a9a"  # comparison / context series
 FONT = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
 
 
@@ -30,15 +30,35 @@ def register_plotly_template() -> None:
     tpl = go.layout.Template()
     tpl.layout = go.Layout(
         font=dict(family=FONT, size=13, color=INK),
-        paper_bgcolor=SURFACE, plot_bgcolor=SURFACE,
+        paper_bgcolor=SURFACE,
+        plot_bgcolor=SURFACE,
         colorway=[SERIES_1, MUTED, "#257de0"],
         title=dict(font=dict(size=15, color=INK), x=0, xanchor="left", pad=dict(l=4)),
-        xaxis=dict(gridcolor=GRID, linecolor=AXIS, zeroline=False, ticks="",
-                   tickfont=dict(color=INK_2), title=dict(font=dict(color=INK_2, size=12))),
-        yaxis=dict(gridcolor=GRID, linecolor=AXIS, zeroline=False, ticks="",
-                   tickfont=dict(color=INK_2), title=dict(font=dict(color=INK_2, size=12))),
-        legend=dict(font=dict(color=INK_2, size=12), orientation="h", y=1.02, yanchor="bottom",
-                    x=0, xanchor="left", bgcolor="rgba(0,0,0,0)"),
+        xaxis=dict(
+            gridcolor=GRID,
+            linecolor=AXIS,
+            zeroline=False,
+            ticks="",
+            tickfont=dict(color=INK_2),
+            title=dict(font=dict(color=INK_2, size=12)),
+        ),
+        yaxis=dict(
+            gridcolor=GRID,
+            linecolor=AXIS,
+            zeroline=False,
+            ticks="",
+            tickfont=dict(color=INK_2),
+            title=dict(font=dict(color=INK_2, size=12)),
+        ),
+        legend=dict(
+            font=dict(color=INK_2, size=12),
+            orientation="h",
+            y=1.02,
+            yanchor="bottom",
+            x=0,
+            xanchor="left",
+            bgcolor="rgba(0,0,0,0)",
+        ),
         hoverlabel=dict(bgcolor="#ffffff", bordercolor=GRID, font=dict(family=FONT, color=INK, size=12)),
         margin=dict(l=8, r=8, t=40, b=8),
         bargap=0.35,
@@ -164,7 +184,7 @@ def fmt_countdown(deadline: datetime | None) -> str:
     """Human countdown like ``2d 04h 13m`` (or ``passed``)."""
     if deadline is None:
         return "–"
-    delta = deadline - datetime.now(timezone.utc)
+    delta = deadline - datetime.now(UTC)
     if delta.total_seconds() <= 0:
         return "passed"
     days, rem = divmod(int(delta.total_seconds()), 86400)
@@ -177,7 +197,9 @@ def page_header(title: str, subtitle: str = "", gw=None, extra_chips: list[tuple
     chips = list(extra_chips or [])
     script = ""
     if gw is not None:
-        chips.insert(0, ("Gameweek", f"GW{gw.next}" if gw.next else (f"GW{gw.current}" if gw.current else "Pre-season")))
+        chips.insert(
+            0, ("Gameweek", f"GW{gw.next}" if gw.next else (f"GW{gw.current}" if gw.current else "Pre-season"))
+        )
         if gw.next_deadline is not None:
             local = gw.next_deadline.strftime("%a %d %b · %H:%M UTC")
             chips.insert(1, ("Deadline", local))
@@ -201,7 +223,8 @@ def page_header(title: str, subtitle: str = "", gw=None, extra_chips: list[tuple
     chip_html = "".join(
         f'<div class="chip"><div class="l">{escape(label)}</div>'
         f'<div class="v{" g" if label == "Time left" else ""}">{value}</div></div>'
-        for label, value in chips)
+        for label, value in chips
+    )
     st.html(
         f'<div class="hero"><div><div class="t">{escape(title)}</div><div class="s">{escape(subtitle)}</div></div>'
         f'<div class="chips">{chip_html}</div></div>{script}',
@@ -211,8 +234,10 @@ def page_header(title: str, subtitle: str = "", gw=None, extra_chips: list[tuple
 
 def section(title: str, caption: str = "") -> None:
     """Section title with a small green accent bar."""
-    st.html(f'<div class="sec"><span class="bar"></span><span class="h">{escape(title)}</span>'
-            f'<span class="c">{escape(caption)}</span></div>')
+    st.html(
+        f'<div class="sec"><span class="bar"></span><span class="h">{escape(title)}</span>'
+        f'<span class="c">{escape(caption)}</span></div>'
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -236,8 +261,14 @@ def ownership_chip(tag: str) -> str:
     return f'<span class="tag {cls}">{escape(tag)}</span>'
 
 
-def player_card(r: pd.Series, value: float, value_label: str = "xP", sub: str | None = None,
-                rank: int | None = None, title: str | None = None) -> str:
+def player_card(
+    r: pd.Series,
+    value: float,
+    value_label: str = "xP",
+    sub: str | None = None,
+    rank: int | None = None,
+    title: str | None = None,
+) -> str:
     """Compact card: rank, headshot, name + badge, sub-line, xP pill. Returns HTML."""
     sub = sub if sub is not None else f"£{r['price']:.1f} · {escape(r['next_opp'])}"
     rk = f'<div class="rk">{rank}</div>' if rank is not None else ""
@@ -253,8 +284,12 @@ def player_card(r: pd.Series, value: float, value_label: str = "xP", sub: str | 
 
 def cards(rows: pd.DataFrame, col: str, value_label: str = "", ranked: bool = True) -> None:
     """Render a vertical list of player cards."""
-    st.html("".join(player_card(r, r[col], value_label, rank=i + 1 if ranked else None)
-                    for i, (_, r) in enumerate(rows.iterrows())))
+    st.html(
+        "".join(
+            player_card(r, r[col], value_label, rank=i + 1 if ranked else None)
+            for i, (_, r) in enumerate(rows.iterrows())
+        )
+    )
 
 
 def _slot(r: pd.Series, col: str, armband: str = "") -> str:
@@ -275,13 +310,18 @@ def pitch(squad: pd.DataFrame, xi: list[int], bench: list[int], captain: int, vi
     rows = []
     for pos in cfg.POSITIONS:
         line = squad[squad["id"].isin(xi) & (squad["position"] == pos)].sort_values(col, ascending=False)
-        rows.append('<div class="row">' + "".join(
-            _slot(r, col, "C" if r["id"] == captain else "V" if r["id"] == vice else "")
-            for _, r in line.iterrows()) + "</div>")
+        rows.append(
+            '<div class="row">'
+            + "".join(
+                _slot(r, col, "C" if r["id"] == captain else "V" if r["id"] == vice else "") for _, r in line.iterrows()
+            )
+            + "</div>"
+        )
     bench_html = "".join(
         f'<div><div class="lbl">{"GK" if i == 0 and by_id.loc[pid, "position"] == "GK" else f"Sub {i}"}</div>'
-        f'{_slot(by_id.loc[pid], col)}</div>'
-        for i, pid in enumerate(bench))
+        f"{_slot(by_id.loc[pid], col)}</div>"
+        for i, pid in enumerate(bench)
+    )
     st.html(f'<div class="pitch">{"".join(rows)}</div><div class="bench">{bench_html}</div>')
 
 
@@ -314,16 +354,30 @@ def player_column_config() -> dict:
         "team_short": cc.TextColumn("Team"),
         "position": cc.TextColumn("Pos"),
         "price": cc.NumberColumn("£m", format="%.1f"),
-        "pred_next": cc.NumberColumn("xP next", format="%.2f",
-                                     help="Predicted points next GW (see 'How scores are built')."),
+        "pred_next": cc.NumberColumn(
+            "xP next", format="%.2f", help="Predicted points next GW (see 'How scores are built')."
+        ),
         "pred_next5": cc.NumberColumn("xP 5GW", format="%.1f", help="Predicted points over the next 5 GWs."),
-        "quality": cc.ProgressColumn("Quality", min_value=0, max_value=1, format="%.2f", color="#37003c",
-                                     help="Weighted 0-1 score of the player's metrics within position."),
+        "quality": cc.ProgressColumn(
+            "Quality",
+            min_value=0,
+            max_value=1,
+            format="%.2f",
+            color="#37003c",
+            help="Weighted 0-1 score of the player's metrics within position.",
+        ),
         "form5": cc.NumberColumn("Form", format="%.1f", help="Avg points over last 5 appearances."),
-        "mins_rel": cc.ProgressColumn("Mins %", min_value=0, max_value=1, format="percent", color="#37003c",
-                                      help="Share of possible minutes played over last 5 GWs."),
-        "availability": cc.ProgressColumn("Avail", min_value=0, max_value=1, format="percent", color="#37003c",
-                                          help="Chance of playing next GW."),
+        "mins_rel": cc.ProgressColumn(
+            "Mins %",
+            min_value=0,
+            max_value=1,
+            format="percent",
+            color="#37003c",
+            help="Share of possible minutes played over last 5 GWs.",
+        ),
+        "availability": cc.ProgressColumn(
+            "Avail", min_value=0, max_value=1, format="percent", color="#37003c", help="Chance of playing next GW."
+        ),
         "xg90": cc.NumberColumn("xG/90", format="%.2f"),
         "xa90": cc.NumberColumn("xA/90", format="%.2f"),
         "xgi90": cc.NumberColumn("xGI/90", format="%.2f"),

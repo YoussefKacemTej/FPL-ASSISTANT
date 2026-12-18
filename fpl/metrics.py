@@ -38,14 +38,26 @@ def team_fixture_table(
     fx = fixtures[fixtures["event"].isin(gws)]
     short = teams.set_index("id")["short_name"].to_dict()
 
-    home = pd.DataFrame({
-        "team": fx["team_h"], "gw": fx["event"], "opp": fx["team_a"], "is_home": True,
-        "fdr": fx["team_h_difficulty"], "kickoff": fx["kickoff_time"],
-    })
-    away = pd.DataFrame({
-        "team": fx["team_a"], "gw": fx["event"], "opp": fx["team_h"], "is_home": False,
-        "fdr": fx["team_a_difficulty"], "kickoff": fx["kickoff_time"],
-    })
+    home = pd.DataFrame(
+        {
+            "team": fx["team_h"],
+            "gw": fx["event"],
+            "opp": fx["team_a"],
+            "is_home": True,
+            "fdr": fx["team_h_difficulty"],
+            "kickoff": fx["kickoff_time"],
+        }
+    )
+    away = pd.DataFrame(
+        {
+            "team": fx["team_a"],
+            "gw": fx["event"],
+            "opp": fx["team_h"],
+            "is_home": False,
+            "fdr": fx["team_a_difficulty"],
+            "kickoff": fx["kickoff_time"],
+        }
+    )
     out = pd.concat([home, away], ignore_index=True)
     out["gw"] = out["gw"].astype(int)
     out["opp_short"] = out["opp"].map(short)
@@ -78,31 +90,36 @@ def team_fixture_summary(team_fix: pd.DataFrame, upcoming_gws: list[int], team_i
         labels = []
         for gw in gw5:
             g = tf[tf["gw"] == gw]
-            labels.append("BLANK" if g.empty else " + ".join(
-                fixture_label(r.opp_short, r.is_home) for r in g.itertuples()))
-        rows.append({
-            "team": team,
-            "fdr3": f3["adj_fdr"].mean() if not f3.empty else np.nan,
-            "fdr5": f5["adj_fdr"].mean() if not f5.empty else np.nan,
-            "n_fix_next": n_next,
-            "fixtures_next5": int(len(f5)),
-            "blank_next": n_next == 0,
-            "double_next": n_next >= 2,
-            "blanks_5": int(sum(per_gw.get(gw, 0) == 0 for gw in gw5)),
-            "doubles_5": int(sum(per_gw.get(gw, 0) >= 2 for gw in gw5)),
-            "next_opp": labels[0] if labels else "",
-            "next5_str": " | ".join(labels),
-        })
+            labels.append(
+                "BLANK" if g.empty else " + ".join(fixture_label(r.opp_short, r.is_home) for r in g.itertuples())
+            )
+        rows.append(
+            {
+                "team": team,
+                "fdr3": f3["adj_fdr"].mean() if not f3.empty else np.nan,
+                "fdr5": f5["adj_fdr"].mean() if not f5.empty else np.nan,
+                "n_fix_next": n_next,
+                "fixtures_next5": len(f5),
+                "blank_next": n_next == 0,
+                "double_next": n_next >= 2,
+                "blanks_5": int(sum(per_gw.get(gw, 0) == 0 for gw in gw5)),
+                "doubles_5": int(sum(per_gw.get(gw, 0) >= 2 for gw in gw5)),
+                "next_opp": labels[0] if labels else "",
+                "next5_str": " | ".join(labels),
+            }
+        )
     return pd.DataFrame(rows)
 
 
 def team_fixture_counts(fixtures: pd.DataFrame, gws: list[int]) -> pd.DataFrame:
     """Number of fixtures each team played in each of ``gws`` (wide: team x gw)."""
     fx = fixtures[fixtures["event"].isin(gws)]
-    long = pd.concat([
-        fx[["team_h", "event"]].rename(columns={"team_h": "team", "event": "gw"}),
-        fx[["team_a", "event"]].rename(columns={"team_a": "team", "event": "gw"}),
-    ])
+    long = pd.concat(
+        [
+            fx[["team_h", "event"]].rename(columns={"team_h": "team", "event": "gw"}),
+            fx[["team_a", "event"]].rename(columns={"team_a": "team", "event": "gw"}),
+        ]
+    )
     if long.empty:
         return pd.DataFrame()
     return long.groupby(["team", "gw"]).size().unstack(fill_value=0)
@@ -136,7 +153,7 @@ def recent_metrics(
       recency-weighted per-90 rates.
     """
     out = pd.DataFrame({"id": players["id"]})
-    window = finished_gws[-cfg.FORM_WINDOW:]
+    window = finished_gws[-cfg.FORM_WINDOW :]
     if live.empty or not window:
         out["form5"] = 0.0
         out["apps5"] = 0
@@ -148,15 +165,21 @@ def recent_metrics(
     played = live[live["minutes"] > 0].sort_values("gw")
     last5_played = played.groupby("id").tail(cfg.FORM_WINDOW)
     form = last5_played.groupby("id")["total_points"].agg(["mean", "count"])
-    out = out.merge(form.rename(columns={"mean": "form5", "count": "apps5"}),
-                    left_on="id", right_index=True, how="left")
+    out = out.merge(
+        form.rename(columns={"mean": "form5", "count": "apps5"}), left_on="id", right_index=True, how="left"
+    )
 
     win = live[live["gw"].isin(window)]
     sums = win.groupby("id").agg(
-        r_minutes=("minutes", "sum"), r_xg=("expected_goals", "sum"),
-        r_xa=("expected_assists", "sum"), r_xgc=("expected_goals_conceded", "sum"),
-        r_ict=("ict_index", "sum"), r_bps=("bps", "sum"), r_saves=("saves", "sum"),
-        r_dc=("defensive_contribution", "sum"), r_cs=("clean_sheets", "sum"),
+        r_minutes=("minutes", "sum"),
+        r_xg=("expected_goals", "sum"),
+        r_xa=("expected_assists", "sum"),
+        r_xgc=("expected_goals_conceded", "sum"),
+        r_ict=("ict_index", "sum"),
+        r_bps=("bps", "sum"),
+        r_saves=("saves", "sum"),
+        r_dc=("defensive_contribution", "sum"),
+        r_cs=("clean_sheets", "sum"),
     )
     out = out.merge(sums, left_on="id", right_index=True, how="left")
 
@@ -168,9 +191,9 @@ def recent_metrics(
         out["mins_possible"] = out["id"].map(team_possible).fillna(0)
     else:
         out["mins_possible"] = 90 * len(window)
-    out["mins_rel"] = np.where(out["mins_possible"] > 0,
-                               out["r_minutes"].fillna(0) / out["mins_possible"].replace(0, np.nan),
-                               np.nan)
+    out["mins_rel"] = np.where(
+        out["mins_possible"] > 0, out["r_minutes"].fillna(0) / out["mins_possible"].replace(0, np.nan), np.nan
+    )
     out["mins_rel"] = pd.to_numeric(out["mins_rel"], errors="coerce").clip(0, 1)
     out["form5"] = out["form5"].fillna(0.0)
     out["apps5"] = out["apps5"].fillna(0).astype(int)
@@ -239,20 +262,33 @@ def compute_player_metrics(
     # ---- Season totals, optionally padded with last season early on ------ #
     season = {
         "minutes": df["minutes"].astype(float),
-        "xg": df["expected_goals"], "xa": df["expected_assists"],
-        "xgc": df["expected_goals_conceded"], "ict": df["ict_index"],
-        "bps": df["bps"].astype(float), "saves": df["saves"].astype(float),
+        "xg": df["expected_goals"],
+        "xa": df["expected_assists"],
+        "xgc": df["expected_goals_conceded"],
+        "ict": df["ict_index"],
+        "bps": df["bps"].astype(float),
+        "saves": df["saves"].astype(float),
         "dc": df["defensive_contribution"].astype(float),
-        "cs": df["clean_sheets"].astype(float), "starts": df["starts"].astype(float),
+        "cs": df["clean_sheets"].astype(float),
+        "starts": df["starts"].astype(float),
     }
     df["ls_blend"] = 0.0
     if last_season is not None and not last_season.empty and n_finished < 6:
         # Prior weight fades from 1 (pre-season) to 0 after 6 GWs
         k = max(0.0, 1.0 - n_finished / 6.0)
         ls = df[["id"]].merge(last_season, on="id", how="left").fillna(0)
-        mapping = {"minutes": "ls_minutes", "xg": "ls_xg", "xa": "ls_xa", "xgc": "ls_xgc",
-                   "ict": "ls_ict", "bps": "ls_bps", "saves": "ls_saves", "dc": "ls_dc",
-                   "cs": "ls_cs", "starts": "ls_starts"}
+        mapping = {
+            "minutes": "ls_minutes",
+            "xg": "ls_xg",
+            "xa": "ls_xa",
+            "xgc": "ls_xgc",
+            "ict": "ls_ict",
+            "bps": "ls_bps",
+            "saves": "ls_saves",
+            "dc": "ls_dc",
+            "cs": "ls_cs",
+            "starts": "ls_starts",
+        }
         for key, col in mapping.items():
             season[key] = season[key] + k * ls[col].to_numpy()
         ls_ppg = np.where(ls["ls_starts"] > 0, ls["ls_points"] / ls["ls_starts"].replace(0, np.nan), 0)
@@ -298,8 +334,14 @@ def compute_player_metrics(
     df["price_momentum"] = df["net_transfers_pct"].apply(momentum_tag)
 
     # Teams with no upcoming fixtures in the window
-    for col, default in [("n_fix_next", 0), ("blank_next", True), ("double_next", False),
-                         ("blanks_5", 0), ("doubles_5", 0), ("fixtures_next5", 0)]:
+    for col, default in [
+        ("n_fix_next", 0),
+        ("blank_next", True),
+        ("double_next", False),
+        ("blanks_5", 0),
+        ("doubles_5", 0),
+        ("fixtures_next5", 0),
+    ]:
         df[col] = df[col].fillna(default)
     df["next_opp"] = df["next_opp"].fillna("BLANK")
     df["next5_str"] = df["next5_str"].fillna("")

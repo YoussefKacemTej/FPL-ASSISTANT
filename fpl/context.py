@@ -21,12 +21,12 @@ from fpl.data import GameweekInfo
 class AppContext:
     """Everything a page needs."""
 
-    players: pd.DataFrame          # one row per player: metrics + predictions
+    players: pd.DataFrame  # one row per player: metrics + predictions
     teams: pd.DataFrame
-    fixtures: pd.DataFrame         # raw fixtures
-    team_fix: pd.DataFrame         # (team, fixture) rows for upcoming GWs
+    fixtures: pd.DataFrame  # raw fixtures
+    team_fix: pd.DataFrame  # (team, fixture) rows for upcoming GWs
     gw: GameweekInfo
-    upcoming_gws: list[int]        # up to 8 upcoming GWs (for the ticker)
+    upcoming_gws: list[int]  # up to 8 upcoming GWs (for the ticker)
     settings: model.ModelSettings
     total_managers: int
 
@@ -70,7 +70,7 @@ def _build_players(settings_json: str, use_last_season: bool) -> tuple[pd.DataFr
     team_summary = metrics.team_fixture_summary(team_fix, upcoming, teams["id"].tolist())
 
     # Recent form from the last few finished GWs (bulk live endpoint)
-    recent_gws = tuple(gw.finished[-cfg.RECENT_GWS_TO_FETCH:])
+    recent_gws = tuple(gw.finished[-cfg.RECENT_GWS_TO_FETCH :])
     live = data.get_recent_live(recent_gws)
     counts = metrics.team_fixture_counts(fixtures, list(recent_gws))
     recent = metrics.recent_metrics(players, live, counts, list(recent_gws))
@@ -82,8 +82,12 @@ def _build_players(settings_json: str, use_last_season: bool) -> tuple[pd.DataFr
         last_season = data.get_last_season_totals(ids, gw.last_season_name)
 
     met = metrics.compute_player_metrics(
-        players, recent, team_summary, int(boot.get("total_players", 1)),
-        n_finished=len(gw.finished), recency_weight=settings.recency_weight,
+        players,
+        recent,
+        team_summary,
+        int(boot.get("total_players", 1)),
+        n_finished=len(gw.finished),
+        recency_weight=settings.recency_weight,
         last_season=last_season,
     )
     pred = model.predict(met, team_fix, upcoming, settings, n_finished=len(gw.finished))
@@ -99,7 +103,8 @@ def get_context() -> AppContext:
     try:
         boot = data.get_bootstrap()
         players, team_fix, upcoming = _build_players(
-            settings.to_json(), bool(st.session_state.get("use_last_season", True)))
+            settings.to_json(), bool(st.session_state.get("use_last_season", True))
+        )
         fixtures = data.get_fixtures()
     except data.FPLAPIError as exc:
         st.error(f"⚠️ {exc}")

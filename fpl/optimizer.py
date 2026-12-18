@@ -20,10 +20,10 @@ class Lineup:
     """A starting XI plus ordered bench, captain and vice-captain."""
 
     xi: list[int]
-    bench: list[int]          # FPL order: backup GK first, then outfield by score
+    bench: list[int]  # FPL order: backup GK first, then outfield by score
     captain: int
     vice: int
-    xi_points: float          # sum of XI scores incl. captain doubling
+    xi_points: float  # sum of XI scores incl. captain doubling
     bench_points: float
     formation: str
 
@@ -50,14 +50,22 @@ def best_xi(squad: pd.DataFrame, score_col: str = "pred_next") -> Lineup:
             counts[row.position] = counts.get(row.position, 0) + 1
 
     bench_df = s[~s["id"].isin(xi)]
-    bench = bench_df[bench_df["position"] == "GK"]["id"].tolist() + \
-        bench_df[bench_df["position"] != "GK"]["id"].tolist()
+    bench = (
+        bench_df[bench_df["position"] == "GK"]["id"].tolist() + bench_df[bench_df["position"] != "GK"]["id"].tolist()
+    )
     xi_df = s[s["id"].isin(xi)]
     captain, vice = xi_df["id"].iloc[0], xi_df["id"].iloc[1]
     xi_points = float(xi_df[score_col].sum() + xi_df[score_col].iloc[0])  # captain counts twice
     formation = "-".join(str(counts.get(p, 0)) for p in ("DEF", "MID", "FWD"))
-    return Lineup(xi=xi, bench=bench, captain=int(captain), vice=int(vice), xi_points=xi_points,
-                  bench_points=float(bench_df[score_col].sum()), formation=formation)
+    return Lineup(
+        xi=xi,
+        bench=bench,
+        captain=int(captain),
+        vice=int(vice),
+        xi_points=xi_points,
+        bench_points=float(bench_df[score_col].sum()),
+        formation=formation,
+    )
 
 
 def squad_value(squad: pd.DataFrame, score_col: str, bench_weight: float) -> float:
@@ -75,9 +83,9 @@ class TransferPlan:
 
     out_ids: tuple[int, ...]
     in_ids: tuple[int, ...]
-    gain_next: float       # XI points gain next GW (before hits)
-    gain_next5: float      # XI points gain over next 5 GWs (before hits)
-    hit: int               # points deducted for extra transfers
+    gain_next: float  # XI points gain next GW (before hits)
+    gain_next5: float  # XI points gain over next 5 GWs (before hits)
+    hit: int  # points deducted for extra transfers
     bank_after: float
 
     def net(self, horizon: str) -> float:
@@ -99,12 +107,12 @@ def _fast_squad_value(squad: list[tuple], k: int, bench_weight: float) -> float:
     s = sorted(squad, key=lambda r: r[k], reverse=True)
     counts = {p: 0 for p in cfg.POSITIONS}
     taken = [False] * len(s)
-    for i, r in enumerate(s):                       # formation minimums first
+    for i, r in enumerate(s):  # formation minimums first
         if counts[r[_POS]] < cfg.XI_MIN[r[_POS]]:
             taken[i] = True
             counts[r[_POS]] += 1
     n = sum(taken)
-    for i, r in enumerate(s):                       # then best remaining outfielders
+    for i, r in enumerate(s):  # then best remaining outfielders
         if n == 11:
             break
         if not taken[i] and r[_POS] != "GK" and counts[r[_POS]] < cfg.XI_MAX[r[_POS]]:
@@ -151,8 +159,10 @@ def suggest_transfers(
     available = pool[~pool["id"].isin(squad["id"]) & (pool["availability"] > 0)]
     # Shortlist the best candidates per position (by the ranking horizon)
     score_col = "pred_next" if rank_by == "next" else "pred_next5"
-    shortlist = {pos: _records(available[available["position"] == pos].nlargest(candidates_per_pos, score_col))
-                 for pos in cfg.POSITIONS}
+    shortlist = {
+        pos: _records(available[available["position"] == pos].nlargest(candidates_per_pos, score_col))
+        for pos in cfg.POSITIONS
+    }
 
     def club_ok(outs: tuple[tuple, ...], ins: tuple[tuple, ...]) -> bool:
         counts = club_count.copy()
@@ -172,8 +182,7 @@ def suggest_transfers(
         if n_transfers == 1:
             options = [(c,) for c in shortlist[outs[0][_POS]]]
         else:
-            options = [(a, b) for a in shortlist[outs[0][_POS]] for b in shortlist[outs[1][_POS]]
-                       if a[_ID] != b[_ID]]
+            options = [(a, b) for a in shortlist[outs[0][_POS]] for b in shortlist[outs[1][_POS]] if a[_ID] != b[_ID]]
         for ins in options:
             cost = sum(r[_PRICE] for r in ins)
             if cost > budget + 1e-9 or not club_ok(outs, ins):
@@ -183,12 +192,16 @@ def suggest_transfers(
                 continue
             seen.add(key)
             new = rest + list(ins)
-            plans.append(TransferPlan(
-                out_ids=key[0], in_ids=key[1],
-                gain_next=_fast_squad_value(new, _S1, bench_weight) - base_next,
-                gain_next5=_fast_squad_value(new, _S5, bench_weight) - base_5,
-                hit=hit, bank_after=round(budget - cost, 1),
-            ))
+            plans.append(
+                TransferPlan(
+                    out_ids=key[0],
+                    in_ids=key[1],
+                    gain_next=_fast_squad_value(new, _S1, bench_weight) - base_next,
+                    gain_next5=_fast_squad_value(new, _S5, bench_weight) - base_5,
+                    hit=hit,
+                    bank_after=round(budget - cost, 1),
+                )
+            )
 
     horizon = "next" if k_rank == _S1 else "next5"
     plans.sort(key=lambda p: p.net(horizon), reverse=True)
@@ -282,9 +295,11 @@ def optimise_squad(
     c = _binary_vars(prob, "c", ids)
     score = df[score_col].to_dict()
 
-    prob += (pulp.lpSum(score[i] * y[i] for i in ids)
-             + pulp.lpSum(score[i] * c[i] for i in ids)
-             + bench_weight * pulp.lpSum(score[i] * (x[i] - y[i]) for i in ids))
+    prob += (
+        pulp.lpSum(score[i] * y[i] for i in ids)
+        + pulp.lpSum(score[i] * c[i] for i in ids)
+        + bench_weight * pulp.lpSum(score[i] * (x[i] - y[i]) for i in ids)
+    )
 
     prob += pulp.lpSum(df.loc[i, "price"] * x[i] for i in ids) <= budget
     prob += pulp.lpSum(x[i] for i in ids) == 15
@@ -306,9 +321,9 @@ def optimise_squad(
             prob += x[i] == 1
 
     result = prob.solve(_solver(time_limit))
-    if hasattr(result, "status"):          # PuLP >= 4 returns an LpSolveStats object
+    if hasattr(result, "status"):  # PuLP >= 4 returns an LpSolveStats object
         status = result.status.name
-    else:                                  # PuLP 2.x returns an int status code
+    else:  # PuLP 2.x returns an int status code
         status = pulp.LpStatus[result]
     chosen = [i for i in ids if (x[i].value() or 0) > 0.5]
     starters = [i for i in ids if (y[i].value() or 0) > 0.5]
