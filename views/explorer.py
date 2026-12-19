@@ -24,6 +24,7 @@ log = logging.getLogger(__name__)
 
 ALL_COLS = [
     "status_label",
+    "photo",
     "badge",
     "name",
     "team_short",
@@ -60,6 +61,7 @@ ALL_COLS = [
 ]
 DEFAULT_COLS = [
     "status_label",
+    "photo",
     "badge",
     "name",
     "team_short",
@@ -249,7 +251,7 @@ def player_detail(row: pd.Series, ctx: AppContext) -> None:
     st.html(
         f'<div class="pcard" style="--team:{ui.team_colour(row["team_short"])};padding:14px 16px;margin-top:18px">'
         f'<div class="ph" role="img" aria-label="Photo of {name}" style="width:72px;height:72px;'
-        f'background-image:url({ui.photo_url(row["photo_code"])})"></div>'
+        f'background-image:url(&quot;{ui.photo_url(row["photo_code"])}&quot;)"></div>'
         f'<div class="bd"><h2 class="nm" style="font-size:1.35rem;margin:0;padding:0">'
         f"{ui.badge_img(row['team_code'], 22, row['team_name'])}{name}{status}</h2>"
         f'<div class="sb" style="font-size:.88rem;margin-top:4px">{escape(row["team_name"])} · {row["position"]} · '
@@ -395,7 +397,7 @@ def _body(ctx: AppContext) -> None:
     f = ui.with_badges(f.sort_values(sort_col, ascending=False))
     c.download_button(
         "Download CSV",
-        f[[x for x in cols if x != "badge"]].to_csv(index=False),
+        f[[x for x in cols if x not in ("badge", "photo")]].to_csv(index=False),
         "fpl_players.csv",
         "text/csv",
         icon=":material/download:",

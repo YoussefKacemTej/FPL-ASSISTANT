@@ -153,6 +153,7 @@ def render() -> None:
     show = ui.with_badges(squad.sort_values(["role", col], ascending=[True, False]))
     cols = [
         "status_label",
+        "photo",
         "badge",
         "name",
         "team_short",

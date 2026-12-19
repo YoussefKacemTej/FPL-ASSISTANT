@@ -258,7 +258,19 @@ TEAM_COLOURS: dict[str, str] = {
     "WOL": "#FDB913",
 }
 BADGE_URL = "https://resources.premierleague.com/premierleague/badges/70/t{code}.png"
-PHOTO_URL = "https://resources.premierleague.com/premierleague/photos/players/110x140/p{code}.png"
+# Player photos: the 2025/26 CDN first, the legacy path as a fallback (see ui/photos.py).
+PHOTO_URLS = (
+    "https://resources.premierleague.com/premierleague25/photos/players/110x140/{code}.png",
+    "https://resources.premierleague.com/premierleague/photos/players/110x140/p{code}.png",
+)
+PHOTO_URL = PHOTO_URLS[0]
+# Neutral head-and-shoulders silhouette shown when no photo exists.
+PHOTO_PLACEHOLDER = (
+    "data:image/svg+xml;charset=utf-8,"
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 140'%3E"
+    "%3Ccircle cx='55' cy='50' r='26' fill='%23a9a3ad'/%3E"
+    "%3Cpath d='M8 140c2-36 22-52 47-52s45 16 47 52z' fill='%23a9a3ad'/%3E%3C/svg%3E"
+)
 
 FPL_PURPLE = "#37003c"
 FPL_GREEN = "#00ff85"

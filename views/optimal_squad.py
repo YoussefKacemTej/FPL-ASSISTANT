@@ -102,6 +102,7 @@ def render() -> None:
     st.dataframe(
         show[
             [
+                "photo",
                 "badge",
                 "name",
                 "team_short",

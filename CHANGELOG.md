@@ -2,6 +2,16 @@
 
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/), versions follow SemVer.
 
+## [Unreleased]
+
+### Fixed
+- Missing player photos (Alisson and about a third of the squad lists). The Premier League's
+  2025/26 image CDN is now used first, the legacy path second, and a neutral silhouette when a
+  player has no photo at all. Each photo is checked once and remembered for a day (`ui/photos.py`).
+
+### Added
+- Player photo column next to the club badge in the Explorer, My Team and Optimal Squad tables.
+
 ## [2.0.0] - 2026-12-18
 
 ### Predictions

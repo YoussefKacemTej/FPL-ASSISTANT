@@ -22,7 +22,7 @@ import streamlit as st
 import config as cfg
 from fpl.api import FPLAPIError, GameUpdating
 from fpl.data import GameweekInfo
-from ui import theme
+from ui import photos, theme
 
 log = logging.getLogger(__name__)
 _CSS_PATH = Path(__file__).with_name("styles.css")
@@ -183,7 +183,9 @@ def badge_url(team_code: int) -> str:
 
 
 def photo_url(photo_code: str) -> str:
-    return cfg.PHOTO_URL.format(code=photo_code)
+    """A photo URL that loads (new CDN, legacy CDN or a silhouette); see ``ui.photos``."""
+    photos.resolve([photo_code])  # no-op when already known
+    return photos.url(photo_code)
 
 
 def badge_img(team_code: int, size: int = 16, alt: str = "") -> str:
@@ -250,7 +252,7 @@ def player_card(
     label = f"<small>{escape(value_label)}</small>" if value_label else ""
     return (
         f'<div class="pcard" style="--team:{team_colour(r["team_short"])}">{rk}'
-        f'<div class="ph" role="img" aria-label="" style="background-image:url({photo_url(r["photo_code"])})"></div>'
+        f'<div class="ph" role="img" aria-label="" style="background-image:url(&quot;{photo_url(r["photo_code"])}&quot;)"></div>'
         f'<div class="bd"><div class="nm">{badge_img(r["team_code"], alt=r["team_short"])}'
         f'<span title="{name}">{name}</span>{status}</div>'
         f'<div class="sb">{fixture}<span>£{r["price"]:.1f} · {own:.0f}%</span></div>{why_html}</div>'
@@ -268,6 +270,7 @@ def cards(
 ) -> None:
     """A vertical list of player cards."""
     reasons = list(why) if why is not None else [None] * len(rows)
+    photos.resolve(rows["photo_code"])
     st.html(
         '<div class="pc-wrap">'
         + "".join(
@@ -292,7 +295,7 @@ def _slot(r: pd.Series, col: str, armband: str = "") -> str:
         flag = f'<div class="flag"><span class="st {cls or "d"}" title="{escape(str(r.get("news") or ""))}">{escape(text)}</span></div>'
     return (
         f'<div class="slot">{arm}{flag}'
-        f'<div class="ph" role="img" aria-label="" style="background-image:url({photo_url(r["photo_code"])})"></div>'
+        f'<div class="ph" role="img" aria-label="" style="background-image:url(&quot;{photo_url(r["photo_code"])}&quot;)"></div>'
         f'<div class="plate" title="{escape(r["name"])}">{escape(r["name"])}</div>'
         f'<div class="meta"><span>{escape(str(r["next_opp"]))}</span><b>{r[col]:.1f}</b></div></div>'
     )
@@ -301,6 +304,7 @@ def _slot(r: pd.Series, col: str, armband: str = "") -> str:
 def pitch(squad: pd.DataFrame, xi: list[int], bench: list[int], captain: int, vice: int, col: str) -> None:
     """Starting XI on a pitch with the ordered bench underneath (scales down on phones)."""
     by_id = squad.set_index("id", drop=False)
+    photos.resolve(squad["photo_code"])
     rows = []
     for pos in cfg.POSITIONS:
         line = squad[squad["id"].isin(xi) & (squad["position"] == pos)].sort_values(col, ascending=False)
@@ -384,7 +388,8 @@ def player_column_config() -> dict:
     cc = st.column_config
     accent = pal().series
     return {
-        "badge": cc.ImageColumn("", width="small"),
+        "photo": cc.ImageColumn("", width="small", help="Player photo"),
+        "badge": cc.ImageColumn("Club", width="small", help="Club badge"),
         "name": cc.TextColumn("Player", pinned=True),
         "team_short": cc.TextColumn("Team"),
         "position": cc.TextColumn("Pos"),
@@ -440,8 +445,10 @@ def player_column_config() -> dict:
 
 
 def with_badges(df: pd.DataFrame) -> pd.DataFrame:
-    """Add ``badge`` (image url) and ``status_label`` (text) columns, vectorised."""
+    """Add ``photo`` and ``badge`` (image urls) and ``status_label`` (text) columns."""
     df = df.copy()
+    photos.resolve(df["photo_code"])
+    df["photo"] = [photos.url(c) for c in df["photo_code"]]
     df["badge"] = (
         cfg.BADGE_URL.split("{code}")[0] + df["team_code"].astype(int).astype(str) + cfg.BADGE_URL.split("{code}")[1]
     )
