@@ -82,13 +82,18 @@ div[data-testid="stMetricLabel"] p {
 .xp small { display: block; color: var(--fpl-on-band-2); font-weight: 600; font-size: .6rem; letter-spacing: .06em;
             text-transform: uppercase; }
 
-/* Narrow cards (e.g. four columns): drop photo and rank, let lines wrap instead of truncating */
+/* Narrow cards (e.g. four columns): smaller photo, no rank, let lines wrap instead of truncating */
 .pc-wrap { container-type: inline-size; }
 @container (max-width: 250px) {
   .pcard { gap: 6px; padding: 7px 8px; }
-  .pcard .ph, .pcard .rk { display: none; }
+  .pcard .ph { width: 30px; height: 30px; }
+  .pcard .rk { display: none; }
   .pcard .nm { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
   .pcard .sb { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
+}
+/* Very narrow cards: no room for the photo */
+@container (max-width: 190px) {
+  .pcard .ph { display: none; }
 }
 
 /* Fixture chip (coloured by FDR, number always shown) */
