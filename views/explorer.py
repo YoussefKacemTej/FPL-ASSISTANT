@@ -299,7 +299,7 @@ def player_detail(row: pd.Series, ctx: AppContext) -> None:
             hist["expected_goal_involvements"] = pd.to_numeric(hist["expected_goal_involvements"], errors="coerce")
             short = ctx.teams.set_index("id")["short_name"]
             hist["opponent"] = hist["opponent_team"].map(short).fillna("?") + hist["was_home"].map(
-                {True: " (H)", False: " (a)"}
+                {True: " (H)", False: " (A)"}
             )
             g = (
                 hist.groupby("round")

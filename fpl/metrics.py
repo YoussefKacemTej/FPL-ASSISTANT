@@ -68,8 +68,8 @@ def team_fixture_table(
 
 
 def fixture_label(opp_short: str, is_home: bool) -> str:
-    """FPL-style label: upper case at home ``ARS (H)``, lower case away ``ars (a)``."""
-    return f"{opp_short} (H)" if is_home else f"{opp_short.lower()} (a)"
+    """Opponent in capitals with the venue: ``ARS (H)`` at home, ``ARS (A)`` away."""
+    return f"{opp_short.upper()} ({'H' if is_home else 'A'})"
 
 
 def team_fixture_summary(team_fix: pd.DataFrame, upcoming_gws: list[int], team_ids: list[int]) -> pd.DataFrame:

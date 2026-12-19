@@ -92,7 +92,7 @@ def render() -> None:
     best, worst = df.iloc[0], df.iloc[-1]
     with st.container(border=True):
         st.html(
-            f'<div class="legend">Easier {legend} Harder · number = difficulty · upper case = home, lower case = away</div>'
+            f'<div class="legend">Easier {legend} Harder · number = difficulty · (H) = home, (A) = away</div>'
             f'<div class="tk-wrap"><table class="tk" aria-label="Fixture difficulty by team and gameweek">'
             f'<thead><tr><th class="l" scope="col">Team</th>{head}<th scope="col">Avg</th></tr></thead>'
             f"<tbody>{body}</tbody></table></div>"

@@ -44,7 +44,7 @@ def test_blank_and_double_detection() -> None:
 
 def test_fixture_label() -> None:
     assert metrics.fixture_label("ARS", True) == "ARS (H)"
-    assert metrics.fixture_label("ARS", False) == "ars (a)"
+    assert metrics.fixture_label("ARS", False) == "ARS (A)"
 
 
 def test_per90_shrinkage() -> None:
